@@ -43,7 +43,7 @@ cd backend
 npm install
 copy .env.example .env
 ```
-Edit `backend/.env`: set `MONGODB_URI` (Atlas → Connect → Drivers), `JWT_SECRET`, and the **same** `AI_SERVICE_KEY` as the AI service.
+Edit `backend/.env`: set `MONGODB_URI` (Atlas → Connect → Drivers), `JWT_SECRET`, and the **same** `AI_SERVICE_KEY` as the AI service. Configure `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, and `SMTP_PASS` with your email provider's SMTP settings so password signups can receive verification links. `SMTP_FROM` optionally sets the sender address (defaults to `SMTP_USER`).
 ```bash
 npm run dev
 ```
@@ -56,6 +56,22 @@ npm install
 npm run dev
 ```
 Open http://localhost:5173, create an account, create a workspace, upload a PDF, wait for **Ready**, and ask a question.
+
+### Deploy the frontend to Vercel
+Import this repository into Vercel and set the project **Root Directory** to `frontend`. Vercel will use `frontend/vercel.json` to support direct links such as `/verify-email`.
+
+Add this project environment variable in Vercel, replacing the value with the public URL of your deployed backend:
+
+```env
+VITE_API_URL=https://your-backend.example.com/api
+```
+
+The Express API and Python AI service must also be publicly hosted for login and research features to work; deploying this frontend alone does not host those services. On the backend, set `CLIENT_ORIGIN` to your Vercel domain (for example, `https://your-project.vercel.app`). If allowing multiple origins, put the Vercel domain first so verification emails link to the deployed frontend. Redeploy the Vercel project after adding or changing `VITE_API_URL`.
+
+### Deploy the API to Render for login
+The root `render.yaml` deploys the Node API only; it is sufficient for logging in to an existing verified account. Create a Render Blueprint from this repository and provide `MONGODB_URI` for the same Atlas database that contains the account. Render generates `JWT_SECRET`; set `CLIENT_ORIGIN` to the Vercel domain after creating the frontend deployment. Set `VITE_API_URL` in Vercel to `https://<render-service>.onrender.com/api`, then redeploy the frontend.
+
+Allow the Render service's outbound IP ranges in MongoDB Atlas Network Access. This auth-only deployment does not host the Python AI service, so PDF processing and AI questions will remain unavailable until that service is deployed separately.
 
 ---
 
@@ -77,13 +93,14 @@ Scanned (image-only) PDFs are rejected with a clear message, because OCR is out 
 
 ## API contract
 
-All backend routes except `/auth/register`, `/auth/login` and `/health` need `Authorization: Bearer <token>`.
+All backend routes except `/auth/register`, `/auth/verify-email`, `/auth/login` and `/health` need `Authorization: Bearer <token>`.
 
 **Backend (Express, `/api`)**
 
 | Method | Route | Body / notes |
 |---|---|---|
-| POST | `/auth/register` | `{name, email, password}` → `{token, user}` |
+| POST | `/auth/register` | `{name, email, password}` → `202` and sends a 24-hour email verification link; no account session is issued until verified |
+| POST | `/auth/verify-email` | `{token}` → verifies the email address |
 | POST | `/auth/login` | `{email, password}` → `{token, user}` |
 | GET | `/auth/me` | → `{user}` |
 | GET / POST | `/workspaces` | POST `{name, description?}` |
@@ -118,3 +135,5 @@ Interactive docs: http://127.0.0.1:8000/docs
 
 ## Next phases
 Paper search and import (Semantic Scholar/OpenAlex), structured summaries, multi-paper comparison, an evaluation script (Recall@K, citation accuracy), and deployment.
+#   p a p e r - t r a i l  
+ 
