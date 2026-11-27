@@ -28,9 +28,7 @@ export function AuthProvider({ children }) {
   }, []);
 
   const register = useCallback(async (name, email, password) => {
-    const d = await api('/auth/register', { method: 'POST', body: { name, email, password } });
-    tokenStore.set(d.token);
-    setUser(d.user);
+    return api('/auth/register', { method: 'POST', body: { name, email, password } });
   }, []);
 
   const googleLogin = useCallback(async (credential) => {

@@ -3,6 +3,7 @@ import { useAuth } from './auth';
 import Navbar from './components/Navbar';
 import AuthPage from './pages/AuthPage';
 import Dashboard from './pages/Dashboard';
+import VerifyEmailPage from './pages/VerifyEmailPage';
 import WorkspacePage from './pages/WorkspacePage';
 
 function Protected({ children }) {
@@ -18,6 +19,7 @@ export default function App() {
     <Routes>
       <Route path="/login" element={user ? <Navigate to="/" replace /> : <AuthPage mode="login" />} />
       <Route path="/register" element={user ? <Navigate to="/" replace /> : <AuthPage mode="register" />} />
+      <Route path="/verify-email" element={<VerifyEmailPage />} />
       <Route path="/" element={<Protected><Dashboard /></Protected>} />
       <Route path="/workspaces/:id" element={<Protected><WorkspacePage /></Protected>} />
       <Route path="*" element={<Navigate to="/" replace />} />

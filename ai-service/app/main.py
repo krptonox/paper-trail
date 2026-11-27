@@ -1,5 +1,6 @@
 import logging
 import time
+from contextlib import asynccontextmanager
 
 from fastapi import Depends, FastAPI, File, Form, Header, HTTPException, UploadFile
 from pydantic import BaseModel, Field
@@ -12,12 +13,21 @@ from .rag import LLMError, answer_question
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
 log = logging.getLogger("papertrail.ai")
 
-app = FastAPI(title="PaperTrail AI Service", version="0.1.0")
-
 
 def check_key(x_internal_key: str | None = Header(default=None)):
     if config.AI_SERVICE_KEY and x_internal_key != config.AI_SERVICE_KEY:
         raise HTTPException(status_code=401, detail="Invalid internal key")
+
+
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    log.info("Starting %s", _app.title)
+    get_model()
+    log.info("Embedding model loaded: %s", config.EMBEDDING_MODEL)
+    yield
+
+
+app = FastAPI(title="PaperTrail AI Service", version="0.1.0", lifespan=lifespan)
 
 
 class PaperRef(BaseModel):
@@ -29,13 +39,6 @@ class AskRequest(BaseModel):
     question: str = Field(min_length=2, max_length=2000)
     papers: list[PaperRef] = Field(min_length=1)
     top_k: int | None = Field(default=None, ge=1, le=30)
-
-
-@app.on_event("startup")
-def warm_up():
-    # Loading the embedding model takes a few seconds; do it once at startup, not on the first upload.
-    get_model()
-    log.info("Embedding model loaded: %s", config.EMBEDDING_MODEL)
 
 
 @app.get("/health")

@@ -32,7 +32,11 @@ def _get_client():
         raise LLMError("GEMINI_API_KEY is not set in ai-service/.env")
     if _client is None:
         from google import genai
-        _client = genai.Client(api_key=config.GEMINI_API_KEY)
+        from google.genai import types
+        _client = genai.Client(
+            api_key=config.GEMINI_API_KEY,
+            http_options=types.HttpOptions(timeout=60_000),
+        )
     return _client
 
 

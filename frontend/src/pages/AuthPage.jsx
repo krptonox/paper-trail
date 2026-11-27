@@ -7,6 +7,7 @@ export default function AuthPage({ mode }) {
   const { login, register, googleLogin } = useAuth();
   const [form, setForm] = useState({ name: '', email: '', password: '' });
   const [error, setError] = useState('');
+  const [verificationSent, setVerificationSent] = useState(false);
   const [busy, setBusy] = useState(false);
 
   const set = (key) => (event) => setForm((current) => ({ ...current, [key]: event.target.value }));
@@ -55,7 +56,10 @@ export default function AuthPage({ mode }) {
     try {
       const email = form.email.trim().toLowerCase();
       if (isLogin) await login(email, form.password);
-      else await register(form.name.trim(), email, form.password);
+      else {
+        await register(form.name.trim(), email, form.password);
+        setVerificationSent(true);
+      }
     } catch (err) {
       setError(err.message);
     } finally {
@@ -91,36 +95,48 @@ export default function AuthPage({ mode }) {
             <span className="brand-mark" style={{width:38,height:38}}>PT</span>
             <span style={{fontWeight:750}}>PaperTrail AI</span>
           </div>
-          <h1>{isLogin ? 'Welcome back' : 'Create an account'}</h1>
-          <p className="subtitle">{isLogin ? 'Continue to your research workspace.' : 'Start organizing and questioning your literature.'}</p>
+          <h1>{verificationSent ? 'Check your email' : isLogin ? 'Welcome back' : 'Create an account'}</h1>
+          <p className="subtitle">
+            {verificationSent
+              ? `We sent a verification link to ${form.email.trim().toLowerCase()}. Verify your address before logging in.`
+              : isLogin ? 'Continue to your research workspace.' : 'Start organizing and questioning your literature.'}
+          </p>
 
-          {!isLogin && (
+          {!verificationSent && !isLogin && (
             <label className="auth-field">Name
               <input className="input" value={form.name} onChange={set('name')} required autoComplete="name" placeholder="Your name" />
             </label>
           )}
-          <label className="auth-field">Email
+          {!verificationSent && <label className="auth-field">Email
             <input className="input" type="email" value={form.email} onChange={set('email')} required autoComplete="email" placeholder="you@company.com" />
-          </label>
-          <label className="auth-field">Password
+          </label>}
+          {!verificationSent && <label className="auth-field">Password
             <input className="input" type="password" value={form.password} onChange={set('password')} required minLength={isLogin ? undefined : 8} autoComplete={isLogin ? 'current-password' : 'new-password'} placeholder={isLogin ? 'Enter your password' : 'At least 8 characters'} />
-          </label>
+          </label>}
 
-          {error && <div style={{marginTop:14,border:'1px solid #7f1d1d',borderRadius:8,background:'rgba(127,29,29,.12)',padding:'9px 10px',color:'#fca5a5',fontSize:12}}>{error}</div>}
+          {!verificationSent && error && <div style={{marginTop:14,border:'1px solid #7f1d1d',borderRadius:8,background:'rgba(127,29,29,.12)',padding:'9px 10px',color:'#fca5a5',fontSize:12}}>{error}</div>}
 
-          <button className="btn-primary" style={{width:'100%',marginTop:18}} disabled={busy}>
-            {busy ? 'Please wait…' : isLogin ? 'Log in' : 'Create account'}
-          </button>
-
-          <div className="auth-divider"><span>or continue with</span></div>
-          <div id="google-signin" style={{display:'flex',justifyContent:'center',minHeight:40}} />
-
-          <p style={{margin:'18px 0 0',textAlign:'center',color:'#71717a',fontSize:12}}>
-            {isLogin ? "Don't have an account? " : 'Already have an account? '}
-            <Link style={{color:'#c4b5fd',textDecoration:'none',fontWeight:700}} to={isLogin ? '/register' : '/login'}>
-              {isLogin ? 'Sign up' : 'Log in'}
+          {verificationSent ? (
+            <Link className="btn-primary" style={{display:'block',width:'100%',marginTop:18,textAlign:'center',textDecoration:'none'}} to="/login">
+              Return to login
             </Link>
-          </p>
+          ) : (
+            <button className="btn-primary" style={{width:'100%',marginTop:18}} disabled={busy}>
+              {busy ? 'Please wait…' : isLogin ? 'Log in' : 'Create account'}
+            </button>
+          )}
+
+          {!verificationSent && <>
+            <div className="auth-divider"><span>or continue with</span></div>
+            <div id="google-signin" style={{display:'flex',justifyContent:'center',minHeight:40}} />
+
+            <p style={{margin:'18px 0 0',textAlign:'center',color:'#71717a',fontSize:12}}>
+              {isLogin ? "Don't have an account? " : 'Already have an account? '}
+              <Link style={{color:'#c4b5fd',textDecoration:'none',fontWeight:700}} to={isLogin ? '/register' : '/login'}>
+                {isLogin ? 'Sign up' : 'Log in'}
+              </Link>
+            </p>
+          </>}
         </form>
       </section>
     </main>
